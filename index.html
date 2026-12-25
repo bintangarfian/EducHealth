@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>EduHealth Demo</title>
+<meta name="claude:search" content="Demo aplikasi e-learning EduHealth untuk pelajar dan mahasiswa. Berisi kursus video, bacaan, kuis, kelas live interaktif, tutor AI, serta check-in harian berpoin yang bisa ditukar. Pembayaran dan data hanya simulasi.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f766e">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f4f7f6;--card:#fff;--ink:#10231f;--mut:#5d716c;--line:#dce6e3;--pri:#0f766e;--on:#fff;--soft:#e2f3ef;--acc:#b45309;--bad:#b91c1c}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1615;--card:#152321;--ink:#e8f2ef;--mut:#9ab0ab;--line:#273b37;--pri:#2dd4bf;--on:#05211d;--soft:#17332f;--acc:#fbbf24;--bad:#f87171}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{position:sticky;top:0;z-index:2;background:var(--card);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;justify-content:space-between;align-items:center}
+header b{color:var(--pri);font-size:19px}
+main{max-width:620px;margin:0 auto;padding:14px 14px 96px}
+h2{font-size:19px;margin:6px 0 10px}h3{font-size:16px;margin:0 0 4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.mut{color:var(--mut);font-size:13px}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+button,input{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 13px;cursor:pointer}
+button.p{background:var(--pri);border-color:var(--pri);color:var(--on);font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+button.opt{display:block;width:100%;text-align:left;margin-top:6px}
+button.ok{border-color:var(--pri);background:var(--soft)}button.no{border-color:var(--bad)}
+input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
+.pill{background:var(--soft);border-radius:99px;padding:3px 10px;font-size:12.5px;font-weight:600}
+.bar{height:7px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--pri)}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center}
+nav button{flex:1;max-width:124px;border:0;border-radius:0;font-size:12px;padding:8px 2px 12px;color:var(--mut)}
+nav button span{display:block;font-size:19px}nav button.on{color:var(--pri);font-weight:700}
+.screen{aspect-ratio:16/9;border-radius:10px;background:#0b3b36;color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:16px;margin-bottom:8px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:10px 0}.days div{border:1px solid var(--line);border-radius:8px;text-align:center;font-size:12px;padding:6px 0}.days .on{background:var(--pri);color:var(--on)}
+.log{max-height:240px;overflow-y:auto;margin:8px 0}.msg{background:var(--bg);border-radius:10px;padding:8px 10px;margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere}.msg.me{background:var(--soft);margin-left:36px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:99px;font-size:13.5px;display:none;z-index:3;white-space:nowrap}
+</style>
+</head>
+<body>
+<header><b>✚ EduHealth</b><span><span class="pill" id="pts"></span> <span class="pill" id="plan"></span></span></header>
+<main id="app"><div class="card">Memuat demo EduHealth…</div></main>
+<div id="toast" role="status"></div>
+<nav id="nav"></nav>
+<script>
+const COURSES=[
+{id:"sel",icon:"🧬",t:"Biologi Sel",lv:"SMA",slides:["Sel adalah unit terkecil kehidupan","Mitokondria: tempat utama pembentukan ATP","Ribosom: tempat sintesis protein"],
+ text:"Sel dibedakan menjadi prokariotik (tanpa membran inti) dan eukariotik (punya membran inti). Membran sel bersifat selektif permeabel: mengatur zat yang keluar dan masuk. Mitokondria menghasilkan sebagian besar ATP, sedangkan ribosom merakit protein.",
+ quiz:[["Organel tempat utama pembentukan ATP adalah…",["Ribosom","Mitokondria","Lisosom"],1,"Respirasi aerob berlangsung terutama di mitokondria."],["Sel prokariotik tidak memiliki…",["Membran inti","Ribosom","Membran sel"],0,"Materi genetik prokariotik tidak dibungkus membran inti."]]},
+{id:"farm",icon:"💊",t:"Dasar Farmakologi",lv:"Mahasiswa",slides:["Farmakokinetik: apa yang tubuh lakukan pada obat","ADME: absorpsi, distribusi, metabolisme, ekskresi","Farmakodinamik: apa yang obat lakukan pada tubuh"],
+ text:"Farmakokinetik mempelajari perjalanan obat (ADME). Metabolisme terutama terjadi di hati, ekskresi terutama lewat ginjal. Farmakodinamik mempelajari mekanisme kerja dan efek obat. Bioavailabilitas adalah fraksi dosis yang mencapai sirkulasi sistemik.",
+ quiz:[["Huruf M pada ADME berarti…",["Mekanisme","Metabolisme","Mobilisasi"],1,"ADME: absorpsi, distribusi, metabolisme, ekskresi."],["Bioavailabilitas obat intravena umumnya…",["100%","50%","0%"],0,"Obat IV langsung masuk sirkulasi sistemik."]]},
+{id:"gizi",icon:"🥗",t:"Gizi Seimbang",lv:"Umum",slides:["Makronutrien: karbohidrat, protein, lemak","Mikronutrien: vitamin dan mineral","Air dan serat juga penting"],
+ text:"Gizi seimbang berarti makan beragam sesuai kebutuhan. Karbohidrat menjadi sumber energi utama, protein membangun dan memperbaiki jaringan, lemak menyimpan energi dan membantu penyerapan vitamin A, D, E, K.",
+ quiz:[["Vitamin yang larut dalam lemak adalah…",["B dan C","A, D, E, K","Hanya C"],1,"A, D, E, K larut lemak; B dan C larut air."],["Fungsi utama protein adalah…",["Membangun jaringan","Menambah serat","Mengganti air"],0,"Protein membangun dan memperbaiki jaringan."]]}];
+const REWARDS=[["📘","E-book ringkasan materi",100],["🏷️","Diskon 20% perpanjangan",200],["🧑‍🏫","Mentoring 30 menit",400],["👕","Kaos EduHealth",800]];
+const PLANS=[["Bulanan","Rp49.000 / bulan"],["Semester","Rp249.000 / 6 bulan"],["Tahunan","Rp449.000 / tahun"]];
+const KEY="eduhealth-v1";
+const fresh=()=>({plan:null,points:0,streak:0,last:null,offset:0,done:{},awarded:{},answers:{},vouchers:[],history:[],tab:"home",course:null,mode:"video",slide:0,chat:[],live:[],poll:null,hand:false,joined:false});
+let S=fresh();try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){}
+let ai=null,aiChecked=false,busy=false;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let tt;function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(tt);tt=setTimeout(()=>t.style.display="none",2200)}
+function award(key,n,why){if(S.awarded[key])return;S.awarded[key]=1;S.points+=n;S.history.unshift([why,n]);toast("+"+n+" poin · "+why)}
+const day=()=>{const d=new Date();d.setDate(d.getDate()+S.offset);return d};
+const dkey=d=>d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+const course=()=>COURSES.find(c=>c.id===S.course);
+const progress=c=>((S.done[c.id+"v"]?1:0)+(S.done[c.id+"r"]?1:0)+(c.quiz.every((q,i)=>S.answers[c.id+i]!=null)?1:0))/3*100;
+const btn=(act,label,cls="",arg="",dis=false)=>`<button class="${cls}" data-a="${act}" data-v="${arg}" ${dis?"disabled":""}>${label}</button>`;
+
+function paywall(){return `<div class="card"><h3>🔒 Akses berbayar</h3><p class="mut">Semua materi, kelas live, dan Tutor AI terbuka setelah berlangganan. Ini simulasi: tidak ada uang atau data pembayaran.</p>
+${PLANS.map(p=>`<div class="row" style="margin-top:8px"><span><b>${p[0]}</b><br><span class="mut">${p[1]}</span></span>${btn("buy","Pilih (simulasi)","p",p[0])}</div>`).join("")}</div>`}
+
+function checkin(){const done=S.last===dkey(day());const n=done?((S.streak-1)%7)+1:S.streak%7;
+return `<div class="card"><div class="row"><h3>Check-in harian</h3><span class="pill">🔥 ${S.streak} hari</span></div>
+<div class="days">${[1,2,3,4,5,6,7].map(i=>`<div class="${i<=n?"on":""}">H${i}<br>${i===7?"+60":"+10"}</div>`).join("")}</div>
+<div class="row">${btn("checkin",done?"Sudah check-in ✓":"Check-in sekarang","p","",done||!S.plan)}${btn("nextday","Demo: hari berikutnya","","",!S.plan)}</div></div>`}
+
+const V={
+home:()=>(S.plan?"":paywall())+checkin()+`<h2>Kursus</h2>`+COURSES.map(c=>`<div class="card"><div class="row"><div><h3>${c.icon} ${c.t}</h3><span class="mut">${c.lv} · video, bacaan, kuis</span></div>${btn("open",S.plan?"Buka":"🔒","",c.id)}</div><div class="bar"><i style="width:${progress(c)}%"></i></div></div>`).join(""),
+course:()=>{const c=course();let body="";
+ if(S.mode==="video"){const i=S.slide;body=`<div class="screen"><div style="font-size:34px">${c.icon}</div><b>${c.slides[i]}</b><small>Simulasi video · bagian ${i+1}/${c.slides.length}</small></div><div class="row">${btn("prev","‹ Sebelumnya","","",i===0)}${i<c.slides.length-1?btn("next","Lanjut ›","p"):btn("finish",S.done[c.id+"v"]?"Selesai ✓":"Tandai selesai","p","v")}</div>`}
+ else if(S.mode==="read")body=`<p>${c.text}</p><div class="row">${btn("finish",S.done[c.id+"r"]?"Selesai ✓":"Tandai selesai","p","r")}${btn("ask","✨ Jelaskan dengan AI","",`Jelaskan materi ini dengan bahasa sederhana dan satu contoh: ${esc(c.text)}`)}</div>`;
+ else body=c.quiz.map((q,n)=>{const a=S.answers[c.id+n];return `<p><b>${n+1}. ${q[0]}</b></p>${q[1].map((o,k)=>btn("answer",o,"opt "+(a!=null&&k===q[2]?"ok":a===k?"no":""),n+":"+k,a!=null)).join("")}${a!=null?`<p class="mut">${a===q[2]?"✅ Benar.":"❌ Belum tepat."} ${q[3]}</p>${btn("ask","✨ Bahas dengan AI","",`Bahas soal ini langkah demi langkah: ${q[0]} Pilihan: ${q[1].join("; ")}. Jawaban benar: ${q[1][q[2]]}.`)}`:""}`}).join("")+`<p>${btn("retry","Ulangi kuis")}</p>`;
+ return `${btn("go","‹ Kembali","","home")}<h2>${c.icon} ${c.t}</h2><div class="row" style="justify-content:flex-start;margin-bottom:10px">${[["video","▶ Video"],["read","📖 Bacaan"],["quiz","📝 Kuis"]].map(m=>btn("mode",m[1],S.mode===m[0]?"p":"",m[0])).join("")}</div><div class="card">${body}</div>`},
+live:()=>{if(!S.plan)return paywall();
+ if(!S.joined)return `<h2>Kelas live</h2><div class="card"><span class="pill">🔴 Sedang berlangsung (simulasi)</span><h3 style="margin-top:8px">Bedah Soal Biologi Sel</h3><p class="mut">Bersama Kak Dina (pengajar fiktif)</p>${btn("join","Gabung kelas · +15 poin","p")}</div><div class="card"><h3>Berikutnya</h3><p class="mut">Dasar Farmakologi · Sabtu 19.00<br>Gizi Seimbang · Minggu 10.00</p></div>`;
+ const votes=[18,41,7];if(S.poll!=null)votes[S.poll]++;const total=votes.reduce((a,b)=>a+b);
+ return `<div class="row"><h2>🔴 Bedah Soal Biologi Sel</h2>${btn("leave","Keluar")}</div><div class="screen"><div style="font-size:34px">👩‍🏫</div><b>Kak Dina: "Organel mana yang membuat protein?"</b><small>Siaran simulasi</small></div>
+ <div class="card"><h3>Polling langsung</h3>${["Mitokondria","Ribosom","Badan Golgi"].map((o,i)=>btn("poll",o+(S.poll!=null?` · ${Math.round(votes[i]/total*100)}%`:""),"opt "+(S.poll!=null&&i===1?"ok":S.poll===i?"no":""),i,S.poll!=null)).join("")}</div>
+ <div class="card"><div class="row"><h3>Obrolan kelas</h3>${btn("hand",S.hand?"✋ Menunggu giliran":"✋ Angkat tangan",S.hand?"p":"")}</div><div class="log" id="log"><div class="msg"><b>Raka:</b> Kak, ribosom ada di prokariotik juga?</div><div class="msg"><b>Kak Dina:</b> Ada, ukurannya lebih kecil (70S).</div>${S.live.map(m=>`<div class="msg me">${esc(m)}</div>`).join("")}</div><form data-f="live" class="row" style="flex-wrap:nowrap"><input id="liveIn" placeholder="Tulis pesan…" aria-label="Pesan kelas"><button class="p">Kirim</button></form></div>`},
+ai:()=>{if(!S.plan)return paywall();return `<h2>✨ Tutor AI</h2><p class="mut">${ai?"Terhubung ke Claude. Jawaban bisa keliru, cek kembali dengan materi.":aiChecked?"AI tidak tersedia di tampilan ini. Jawaban berikut hanya contoh demo.":"Menyiapkan AI…"}</p>
+ <div class="card"><div id="log">${S.chat.length?S.chat.map(m=>`<div class="msg ${m.role==="user"?"me":""}">${esc(m.content)}</div>`).join(""):`<p class="mut">Coba: "Apa beda mitosis dan meiosis?"</p>`}</div><form data-f="ai" class="row" style="flex-wrap:nowrap;margin-top:10px"><input id="aiIn" placeholder="Tanya materi atau soal…" aria-label="Pertanyaan"><button class="p" ${busy?"disabled":""}>Tanya</button></form></div>`},
+points:()=>`<h2>Poin kamu: ${S.points}</h2>${checkin()}<div class="card"><h3>Tukar poin</h3>${REWARDS.map((r,i)=>`<div class="row" style="margin-top:10px"><span>${r[0]} ${r[1]}<br><span class="mut">${r[2]} poin</span></span>${btn("redeem","Tukar","p",i,!S.plan||S.points<r[2])}</div>`).join("")}<p>${btn("bonus","Demo: tambah 500 poin")}</p></div>
+ ${S.vouchers.length?`<div class="card"><h3>Voucher saya</h3>${S.vouchers.map(v=>`<p>${esc(v[0])}<br><span class="pill">${esc(v[1])}</span></p>`).join("")}</div>`:""}
+ <div class="card"><h3>Riwayat poin</h3>${S.history.slice(0,8).map(h=>`<div class="row"><span class="mut">${esc(h[0])}</span><b>${h[1]>0?"+":""}${h[1]}</b></div>`).join("")||'<p class="mut">Belum ada.</p>'}</div>${btn("reset","Reset demo")}`};
+
+function render(){
+ $("pts").textContent="⭐ "+S.points;$("plan").textContent=S.plan?S.plan:"Belum aktif";
+ const keep={};["aiIn","liveIn"].forEach(i=>{if($(i))keep[i]=$(i).value});
+ $("app").innerHTML=V[S.tab]();
+ for(const i in keep)if($(i))$(i).value=keep[i];
+ $("nav").innerHTML=[["home","🏠","Belajar"],["live","🔴","Live"],["ai","✨","Tutor AI"],["points","🎁","Poin"]].map(n=>`<button class="${S.tab===n[0]||(n[0]==="home"&&S.tab==="course")?"on":""}" data-a="go" data-v="${n[0]}"><span>${n[1]}</span>${n[2]}</button>`).join("");
+ save();
+}
+
+async function ask(q){
+ if(busy||!q.trim())return;busy=true;S.tab="ai";S.chat.push({role:"user",content:q.trim()});
+ const reply={role:"assistant",content:"Sedang berpikir…"};S.chat.push(reply);render();scrollTo(0,document.body.scrollHeight);
+ const paint=()=>{const l=$("log");if(l&&S.tab==="ai")l.lastElementChild.textContent=reply.content};
+ if(ai){try{
+  const history=S.chat.slice(0,-1).slice(-6).map(m=>({role:m.role,content:m.content}));
+  if(history[0].role!=="user")history.shift();
+  history[0].content="Kamu tutor EduHealth untuk pelajar dan mahasiswa. Jawab dalam bahasa Indonesia, sederhana, maksimal 150 kata, tanpa markdown. Jangan memberi saran medis pribadi.\n\n"+history[0].content;
+  const r=await ai(history,{cache:false,onText:x=>{reply.content=x.text;paint()}});reply.content=r.text;
+ }catch(e){reply.content=e&&e.code==="rate_limited"?"AI sedang sibuk. Coba lagi beberapa saat.":"AI belum bisa dipakai sekarang. Pastikan izin AI diberikan, lalu coba lagi."}}
+ else reply.content="(Contoh jawaban demo) Pecah soal menjadi tiga langkah: kenali kata kuncinya, ingat konsep dasarnya, lalu singkirkan pilihan yang tidak sesuai. AI asli belum tersambung di versi ini.";
+ busy=false;render();
+}
+
+const A={
+ go:v=>{S.tab=v;scrollTo(0,0)},
+ buy:v=>{S.plan=v;toast("Langganan "+v+" aktif (simulasi)")},
+ open:v=>{if(!S.plan){toast("Pilih paket dulu ya");scrollTo(0,0);return}S.course=v;S.tab="course";S.mode="video";S.slide=0;scrollTo(0,0)},
+ mode:v=>{S.mode=v},prev:()=>{S.slide--},next:()=>{S.slide++},
+ finish:v=>{const k=S.course+v;S.done[k]=1;award(k,20,v==="v"?"Video selesai":"Bacaan selesai")},
+ answer:v=>{const[n,k]=v.split(":").map(Number),c=course();S.answers[c.id+n]=k;if(k===c.quiz[n][2])award("q"+c.id+n,10,"Jawaban benar")},
+ retry:()=>{course().quiz.forEach((q,i)=>delete S.answers[S.course+i])},
+ ask:v=>{ask(v)},
+ join:()=>{S.joined=true;award("live"+dkey(day()),15,"Ikut kelas live")},leave:()=>{S.joined=false},
+ poll:v=>{S.poll=Number(v)},hand:()=>{S.hand=!S.hand},
+ checkin:()=>{const t=day(),y=new Date(t);y.setDate(y.getDate()-1);if(S.last===dkey(t))return;S.streak=S.last===dkey(y)?S.streak+1:1;S.last=dkey(t);award("c"+S.last,S.streak%7===0?60:10,"Check-in harian")},
+ nextday:()=>{if(S.last!==dkey(day()))return toast("Check-in dulu hari ini");S.offset++;toast("Sekarang simulasi hari berikutnya")},
+ redeem:v=>{const r=REWARDS[v];if(S.points<r[2])return;S.points-=r[2];S.history.unshift(["Tukar: "+r[1],-r[2]]);S.vouchers.unshift([r[1],"DEMO-"+Math.random().toString(36).slice(2,8).toUpperCase()]);toast("Berhasil ditukar")},
+ bonus:()=>{S.points+=500;S.history.unshift(["Bonus demo",500])},
+ reset:()=>{S=fresh()}
+};
+document.addEventListener("click",e=>{const b=e.target.closest("button[data-a]");if(!b||b.disabled)return;const a=b.dataset.a;A[a](b.dataset.v);if(a!=="ask")render()});
+document.addEventListener("submit",e=>{e.preventDefault();const f=e.target.dataset.f,i=$(f+"In"),v=i.value.trim();if(!v||(f==="ai"&&busy))return;i.value="";if(f==="ai")ask(v);else{S.live.push(v);render();$("log").scrollTop=1e6}});
+if(S.chat.length&&S.chat[S.chat.length-1].content==="Sedang berpikir…")S.chat.splice(-2);
+render();
+(async()=>{try{ai=window.claude?.use?await window.claude.use("sample"):null}catch(e){ai=null}aiChecked=true;if(S.tab==="ai"&&!busy)render()})();
+</script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
